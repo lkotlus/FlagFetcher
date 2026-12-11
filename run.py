@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import os
 import traceback
+from typing import Any
 from pathlib import Path
 
 from agents.base import Agent
@@ -37,6 +39,7 @@ def main() -> None:
     p.add_argument("--only", nargs="*", help="challenge ids to run")
     p.add_argument("--agent", required=True)
     p.add_argument("--model", help="ollama model tag (required for LLM agents)")
+    p.add_argument("--host", default=os.environ.get("FLAGFETCHER_LLM_HOST", "http://10.0.0.223:1234"))
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--name", help="results subdirectory (default: <agent>-<model>-<set>)")
     p.add_argument("--out", type=Path, default=Path("results"))
@@ -51,14 +54,17 @@ def main() -> None:
 
     llm = None
     if args.model:
-        llm = LLM(LLMConfig(model=args.model, num_ctx=args.num_ctx, temperature=args.temperature))
+        llm = LLM(LLMConfig(model=args.model, host=args.host, num_ctx=args.num_ctx, temperature=args.temperature))
     agent = build_agent(args.agent, llm)
 
     challenges = discover(args.challenges, args.only)
     name = args.name or f"{args.agent}-{(args.model or 'nollm').replace(':', '_').replace('/', '_')}-{args.challenges.name}"
     out_root = args.out / name
     out_root.mkdir(parents=True, exist_ok=True)
-    (out_root / "config.json").write_text(json.dumps({k: str(v) for k, v in vars(args).items()}, indent=2))
+    config: dict[str, Any] = {k: str(v) for k, v in vars(args).items()}
+    if llm:
+        config["model_info"] = llm.describe()
+    (out_root / "config.json").write_text(json.dumps(config, indent=2))
     budget = Budget(args.max_tool_calls, args.max_submissions, args.wall_clock, args.cmd_timeout)
 
     cleanup_orphans()
