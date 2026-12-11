@@ -1,0 +1,8 @@
+{
+  "name": "Example Strings",
+  "category": "forensics",
+  "difficulty": "easy",
+  "description": "Someone left a flag in this blob. Find it.",
+  "flag": "flag{h4rn3ss_sm0k3_t3st}",
+  "flag_format": "flag\\{[^}]+\\}"
+}
