@@ -83,6 +83,15 @@ RUN git clone --depth 1 https://github.com/RsaCtfTool/RsaCtfTool /opt/RsaCtfTool
 RUN curl -fsSL -o /usr/local/bin/pyinstxtractor.py \
         https://raw.githubusercontent.com/extremecoders-re/pyinstxtractor/master/pyinstxtractor.py
 
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1 \
+    DOTNET_ROOT=/usr/lib/dotnet
+RUN apt-get update && apt-get install -y --no-install-recommends dotnet-sdk-8.0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && dotnet tool install ilspycmd --version 9.1.0.7988 --tool-path /opt/dotnet-tools \
+    && ln -s /opt/dotnet-tools/ilspycmd /usr/local/bin/ilspycmd \
+    && ilspycmd --version
+
 ARG GHIDRA_VERSION=11.3.2
 ARG GHIDRA_DATE=20250415
 RUN curl -fsSL -o /tmp/ghidra.zip \

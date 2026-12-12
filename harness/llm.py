@@ -24,7 +24,7 @@ class LLMConfig:
     temperature: float = 0.6
     seed: int | None = None
     max_tokens: int = 16_384 # per-call ceiling
-    timeout_s: float = 300.0
+    timeout_s: float = 450.0
     embed_model: str = "text-embedding-nomic-embed-text-v1.5"
 
 
