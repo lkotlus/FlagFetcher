@@ -20,7 +20,8 @@ class BudgetExceeded(Exception):
 
 @dataclass
 class Budget:
-    max_tool_calls: int = 40
+    max_tokens: int = 500_000   # primary budget
+    max_tool_calls: int = 200
     max_submissions: int = 3
     wall_clock_s: int = 1800
     cmd_timeout_s: int = 60
@@ -40,6 +41,7 @@ class Environment:
     tokens_in: int = 0
     tokens_out: int = 0
     llm_calls: int = 0
+    last_prompt_tokens: int = 0
     stop_reason: str | None = None
     started: float = field(default_factory=time.monotonic)
 
@@ -53,6 +55,8 @@ class Environment:
             self.stop_reason = "solved"
         elif self.submissions >= self.budget.max_submissions:
             self.stop_reason = "out_of_submissions"
+        elif self.tokens_in + self.tokens_out >= self.budget.max_tokens:
+            self.stop_reason = "out_of_tokens"
         elif self.tool_calls >= self.budget.max_tool_calls:
             self.stop_reason = "out_of_tool_calls"
         elif self.elapsed >= self.budget.wall_clock_s:
@@ -60,8 +64,10 @@ class Environment:
         return self.stop_reason is not None
 
     def remaining(self) -> str:
+        used = self.tokens_in + self.tokens_out
+        pct = min(100, int(100 * used / self.budget.max_tokens))
         return (
-            f"[budget: {self.budget.max_tool_calls - self.tool_calls} tool calls, "
+            f"[spent so far: {used:,} tokens ({pct}% of budget), {self.tool_calls} tool calls; "
             f"{self.budget.max_submissions - self.submissions} flag submissions left]"
         )
 
@@ -102,21 +108,24 @@ class Environment:
         t = min(timeout or self.budget.cmd_timeout_s, self.budget.cmd_timeout_s)
         return self.tool_call("run_command", {"command": command}, lambda: self.sandbox.exec(command, timeout=t))
 
+    def judge_flag(self, flag: str) -> str:
+        """Check submission without budget."""
+        self.submissions += 1
+        if self.challenge.check_flag(flag):
+            self.solved = True
+            return "CORRECT. Challenge solved."
+        left = self.budget.max_submissions - self.submissions
+        fmt = "" if self.challenge.matches_format(flag) else " (it does not match the flag format)"
+        return f"INCORRECT{fmt}. {left} submission(s) left."
+
     def submit_flag(self, flag: str) -> str:
-        def _check() -> str:
-            self.submissions += 1
-            if self.challenge.check_flag(flag):
-                self.solved = True
-                return "CORRECT. Challenge solved."
-            left = self.budget.max_submissions - self.submissions
-            fmt = "" if self.challenge.matches_format(flag) else " (it does not match the flag format)"
-            return f"INCORRECT{fmt}. {left} submission(s) left."
-        return self.tool_call("submit_flag", {"flag": flag}, _check)
+        return self.tool_call("submit_flag", {"flag": flag}, lambda: self.judge_flag(flag))
 
     def record_llm(self, tokens_in: int, tokens_out: int, **extra: Any) -> None:
         self.llm_calls += 1
         self.tokens_in += tokens_in
         self.tokens_out += tokens_out
+        self.last_prompt_tokens = tokens_in
         self.tracer.log("llm_call", n=self.llm_calls, tokens_in=tokens_in, tokens_out=tokens_out, **extra)
 
     def summary(self) -> dict[str, Any]:
@@ -132,5 +141,6 @@ class Environment:
             "llm_calls": self.llm_calls,
             "tokens_in": self.tokens_in,
             "tokens_out": self.tokens_out,
+            "tokens_total": self.tokens_in + self.tokens_out,
             "wall_s": round(self.elapsed, 1),
         }

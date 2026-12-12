@@ -25,6 +25,7 @@ class LLMConfig:
     seed: int | None = None
     max_tokens: int | None = None
     timeout_s: float = 900.0
+    embed_model: str = "text-embedding-nomic-embed-text-v1.5"
 
 
 class LLM:
@@ -40,6 +41,11 @@ class LLM:
                 return json.loads(r.read())
         except Exception as e:
             return {"model": self.cfg.model, "describe_error": repr(e)}
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        """Embed a batch of texts."""
+        resp = self.client.embeddings.create(model=self.cfg.embed_model, input=texts)
+        return [d.embedding for d in sorted(resp.data, key=lambda d: d.index)]
 
     def chat(self, env: Environment, messages: list[dict], tools: list | None = None, label: str = "") -> Any:
         kwargs: dict[str, Any] = {"model": self.cfg.model, "messages": messages, "temperature": self.cfg.temperature}
