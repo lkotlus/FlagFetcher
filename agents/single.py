@@ -17,7 +17,8 @@ Environment:
 - Your working directory is /work and holds the challenge files. You may create files there.
 - There is no internet access and you cannot install packages.
 - Commands run non-interactively with stdin closed and a {timeout}s timeout. Interactive programs (nc, gdb, a python REPL) get EOF immediately, so script interactions instead (pwntools, gdb -batch, here-documents).
-- Installed: python3 (pwntools, pycryptodome, gmpy2, sympy, z3, pillow, numpy, scapy), binutils, file, xxd, binwalk, foremost, exiftool, steghide, zsteg, pngcheck, sleuthkit, tshark, qpdf, poppler-utils, imagemagick, sox, ffmpeg, gdb, strace, ltrace, radare2, 7z, netcat, socat.
+- Installed (highlights): python3 (pwntools, angr, z3, pycryptodome, gmpy2, sympy, lief, pefile, volatility3, python-evtx, regipy, oletools, scapy, pyshark, yara, numpy/scipy/opencv/pillow), gdb/gdb-multiarch, radare2, Ghidra headless (analyzeHeadless), pycdc, upx, qemu-user-static, apktool, procyon, wabt; binwalk, foremost, scalpel, sleuthkit (fls, icat), testdisk/photorec, ewf-tools, debugfs, evtxexport, regripper; steghide, stegseek, outguess, stegsnow, zsteg, exiftool, exiv2, pngcheck, imagemagick, ffmpeg, sox, multimon-ng, minimodem; tshark, tcpflow, ngrep; john, hashcat, fcrackzip, pdfcrack, pari-gp, gmp-ecm, RsaCtfTool; wordlist at /usr/share/wordlists/rockyou.txt. Mounting filesystem images is not possible; use debugfs or sleuthkit instead.
+- Mounting filesystem images is not possible; use debugfs or sleuthkit (fls, icat) to read them.
 
 Tools:
 - run_command: run a bash command. Long output is truncated, and every output gets an id.

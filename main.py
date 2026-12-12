@@ -26,9 +26,9 @@ from harness.sandbox import Sandbox, cleanup_orphans
 from harness.trace import Tracer
 
 
-RESUME_RESTORES = ("challenges", "agent", "model", "embed_model", "host", "max_tokens", "max_tool_calls",
-                   "max_submissions", "wall_clock", "cmd_timeout", "num_ctx", "temperature", "reveal_category")
-
+RESUME_RESTORES = ("challenges", "agent", "model", "embed_model", "host", "max_tokens",
+                   "max_call_tokens", "max_tool_calls", "max_submissions", "wall_clock",
+                   "cmd_timeout", "num_ctx", "temperature", "reveal_category")
 
 def build_agent(name: str, llm: LLM | None) -> Agent:
     registry = {
@@ -63,11 +63,12 @@ def main() -> None:
     )
     p.add_argument("--out", type=Path, default=Path("results"))
     p.add_argument("--max-tokens", type=int, default=500_000)
+    p.add_argument("--max-call-tokens", type=int, default=16_384)
     p.add_argument("--max-tool-calls", type=int, default=200)
     p.add_argument("--max-submissions", type=int, default=3)
     p.add_argument("--wall-clock", type=int, default=1800)
     p.add_argument("--cmd-timeout", type=int, default=60)
-    p.add_argument("--num-ctx", type=int, default=32768)
+    p.add_argument("--num-ctx", type=int, default=32_768)
     p.add_argument("--temperature", type=float, default=0.6)
     p.add_argument("--reveal-category", action="store_true")
     args = p.parse_args()
@@ -86,7 +87,14 @@ def main() -> None:
 
     llm = None
     if args.model:
-        llm = LLM(LLMConfig(model=args.model, host=args.host, embed_model=args.embed_model, num_ctx=args.num_ctx, temperature=args.temperature))
+        llm = LLM(LLMConfig(
+            model=args.model,
+            host=args.host,
+            embed_model=args.embed_model,
+            num_ctx=args.num_ctx,
+            temperature=args.temperature,
+            max_tokens=args.max_call_tokens
+        ))
     agent = build_agent(args.agent, llm)
 
     challenges = discover(args.challenges, args.only)

@@ -20,11 +20,11 @@ from .env import Environment
 class LLMConfig:
     model: str
     host: str = field(default_factory=lambda: os.environ.get("FLAGFETCHER_LLM_HOST", "http://10.0.0.223:1234"))
-    num_ctx: int = 32768
+    num_ctx: int = 32_768
     temperature: float = 0.6
     seed: int | None = None
-    max_tokens: int | None = None
-    timeout_s: float = 900.0
+    max_tokens: int = 16_384 # per-call ceiling
+    timeout_s: float = 300.0
     embed_model: str = "text-embedding-nomic-embed-text-v1.5"
 
 
@@ -32,7 +32,7 @@ class LLM:
     def __init__(self, cfg: LLMConfig):
         self.cfg = cfg
         self.host = cfg.host.rstrip("/")
-        self.client = OpenAI(base_url=self.host + "/v1", api_key="not-needed", timeout=cfg.timeout_s, max_retries=2)
+        self.client = OpenAI(base_url=self.host + "/v1", api_key="not-needed", timeout=cfg.timeout_s, max_retries=0)
 
     def describe(self) -> dict[str, Any]:
         url = f"{self.host}/api/v0/models/{urllib.parse.quote(self.cfg.model, safe='/')}"
@@ -54,7 +54,8 @@ class LLM:
         if self.cfg.seed is not None:
             kwargs["seed"] = self.cfg.seed
         if self.cfg.max_tokens:
-            kwargs["max_tokens"] = self.cfg.max_tokens
+            remaining = env.budget.max_tokens - (env.tokens_in + env.tokens_out)
+            kwargs["max_tokens"] = max(256, min((self.cfg.max_tokens, remaining)))
 
         t0 = time.monotonic()
         resp = self.client.chat.completions.create(**kwargs)
