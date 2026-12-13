@@ -60,7 +60,7 @@ def main() -> None:
     p.add_argument("--host", default=os.environ.get("FLAGFETCHER_LLM_HOST", "http://10.0.0.223:1234"))
     p.add_argument("--vlm", help="vision model for the AV sub-agent (v1, v2)")
     p.add_argument("--vlm-temperature", type=float, default=0.2, help="low by default: the AV sub-agent transcribes")
-    p.add_argument("--vlm-max-tokens", type=int, default=2048, help="output cap per AV call; a report needs a few hundred tokens")
+    p.add_argument("--vlm-max-tokens", type=int, default=4096, help="output cap per AV call; a report needs a few hundred tokens")
     p.add_argument("--embed-model", default="text-embedding-nomic-embed-text-v1.5")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument(

@@ -12,6 +12,7 @@ from agents.single import SYSTEM_PROMPT, SingleAgent
 
 WORKDIR = "/tmp/ff_av"
 MAX_SIDE = 1536  # longest side sent to a vision model
+TILE_ABOVE = 768 # images larger than this get 2x2 enlarged detail tiles (for small text)
 MAX_IMAGES = 6
 VIDEO_FRAMES = 9
 
@@ -80,8 +81,14 @@ class AVAgent:
             content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(data).decode()}})
         env.tracer.log("av_request", path=p, question=question, notes=notes, images=[label for label, _ in images])
         msg = self.vlm.chat(env, [{"role": "user", "content": content}], label="av")
+        text = (msg.content or "").strip()
+        if not text:
+            notes_text = (getattr(msg, "reasoning_content", None) or "").strip()
+            if notes_text:
+                text = ("[the vision model ran out of room before writing its reply; its working notes follow, "
+                        "and transcriptions in them may be unverified]\n" + notes_text[-8000:])
         cut = "\n[the vision model's reply hit its length limit and may be incomplete]" if getattr(msg, "_ff_finish", None) == "length" else ""
-        return f"(rendered for the vision model: {'; '.join(label for label, _ in images)})\n{(msg.content or '').strip()}{cut}"
+        return f"(rendered for the vision model: {'; '.join(label for label, _ in images)})\n{text}{cut}"
 
     def _image(self, sh, p: str) -> tuple[list[str], list[tuple[str, str]]]:
         info = sh(f"identify -format '%m %w %h %A\\n' {_q(p)} 2>&1 | head -200", 60).output
@@ -100,7 +107,7 @@ class AVAgent:
             return notes + [f"rendering failed: {r.output.strip()[:400]}"], []
         label = "Full image" + (f" (downscaled from {w}x{h})" if max(w, h) > MAX_SIDE else f" (upscaled from {w}x{h}, pixels kept sharp)" if small else "")
         images = [(label, f"{WORKDIR}/full.png")]
-        if max(w, h) > MAX_SIDE:
+        if max(w, h) > TILE_ABOVE:
             sh(f"{base} -crop 2x2@ +repage -resize {_q(f'{MAX_SIDE}x{MAX_SIDE}>')} {WORKDIR}/tile_%d.png 2>&1", 180)
             for i, where in enumerate(("top-left", "top-right", "bottom-left", "bottom-right")):
                 images.append((f"Detail tile {i + 1} of 4: {where} quarter at higher resolution", f"{WORKDIR}/tile_{i}.png"))
