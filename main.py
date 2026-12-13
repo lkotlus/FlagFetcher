@@ -18,6 +18,7 @@ from pathlib import Path
 
 from agents.base import Agent
 from agents.grep_baseline import GrepBaseline
+from agents.tooled import ToolAgent
 from agents.single import SingleAgent
 from harness.challenge import discover
 from harness.env import Budget, Environment
@@ -33,9 +34,10 @@ RESUME_RESTORES = ("challenges", "agent", "model", "embed_model", "host", "max_t
 def build_agent(name: str, llm: LLM | None) -> Agent:
     registry = {
         "grep": lambda: GrepBaseline(),
-        "v0": lambda: SingleAgent(llm) # type: ignore
+        "v0": lambda: SingleAgent(llm), # type: ignore
+        "v1": lambda: ToolAgent(llm)    #type: ignore
     }
-    needs_llm = {"v0"}
+    needs_llm = {"v0", "v1"}
     if name not in registry:
         sys.exit(f"unknown agent {name!r}; known: {', '.join(registry)}")
     if name in needs_llm and llm is None:
