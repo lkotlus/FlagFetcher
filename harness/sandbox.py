@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import docker
 from docker.errors import ImageNotFound, NotFound
 
-from .challenge import Challenge
+from harness.challenge import Challenge
 
 TOOLBOX_IMAGE = "flagfetcher-toolbox:latest"
 

@@ -9,9 +9,9 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from .challenge import Challenge
-from .sandbox import ExecResult, Sandbox
-from .trace import Tracer
+from harness.challenge import Challenge
+from harness.sandbox import ExecResult, Sandbox
+from harness.trace import Tracer
 
 
 class BudgetExceeded(Exception):

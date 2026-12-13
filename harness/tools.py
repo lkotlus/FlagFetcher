@@ -8,8 +8,8 @@ import json
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .env import Environment
-from .output_store import OutputStore
+from harness.env import Environment
+from harness.output_store import OutputStore
 
 HEAD_CHARS = 3000
 TAIL_CHARS = 1000

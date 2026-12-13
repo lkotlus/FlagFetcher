@@ -9,7 +9,7 @@ from harness.llm import LLM, assistant_to_dict
 from harness.output_store import OutputStore
 from harness.tools import BASE_TOOLS, Tool, ToolContext, ToolKit
 
-from .base import Agent
+from agents.base import Agent
 
 SYSTEM_PROMPT = """You are FlagFetcher, an expert CTF player solving a challenge inside an isolated Linux sandbox.
 

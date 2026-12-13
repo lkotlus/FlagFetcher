@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any
 from pathlib import Path
 
+from agents.av import MediaAgent
 from agents.base import Agent
 from agents.grep_baseline import GrepBaseline
 from agents.tooled import ToolAgent
@@ -29,19 +30,24 @@ from harness.trace import Tracer
 
 RESUME_RESTORES = ("challenges", "agent", "model", "embed_model", "host", "max_tokens",
                    "max_call_tokens", "max_tool_calls", "max_submissions", "wall_clock",
-                   "cmd_timeout", "num_ctx", "temperature", "reveal_category")
+                   "cmd_timeout", "num_ctx", "temperature", "reveal_category", "vlm",
+                   "vlm_temperature")
 
-def build_agent(name: str, llm: LLM | None) -> Agent:
+def build_agent(name: str, llm: LLM | None, vlm: LLM | None) -> Agent:
     registry = {
         "grep": lambda: GrepBaseline(),
-        "v0": lambda: SingleAgent(llm), # type: ignore
-        "v1": lambda: ToolAgent(llm)    #type: ignore
+        "v0": lambda: SingleAgent(llm),  # type: ignore
+        "v1": lambda: MediaAgent(llm, vlm),  # type: ignore
+        "v2": lambda: ToolAgent(llm, vlm),  # type: ignore
     }
-    needs_llm = {"v0", "v1"}
+    needs_llm = {"v0", "v1", "v2"}
+    needs_vlm = {"v1", "v2"}
     if name not in registry:
         sys.exit(f"unknown agent {name!r}; known: {', '.join(registry)}")
     if name in needs_llm and llm is None:
         sys.exit(f"agent {name!r} needs --model")
+    if name in needs_vlm and vlm is None:
+        sys.exit(f"agent {name!r} needs --vlm")
     return registry[name]()
 
 
@@ -52,6 +58,9 @@ def main() -> None:
     p.add_argument("--agent")
     p.add_argument("--model", help="ollama model tag (required for LLM agents)")
     p.add_argument("--host", default=os.environ.get("FLAGFETCHER_LLM_HOST", "http://10.0.0.223:1234"))
+    p.add_argument("--vlm", help="vision model for the AV sub-agent (v1, v2)")
+    p.add_argument("--vlm-temperature", type=float, default=0.2, help="low by default: the AV sub-agent transcribes")
+    p.add_argument("--vlm-max-tokens", type=int, default=2048, help="output cap per AV call; a report needs a few hundred tokens")
     p.add_argument("--embed-model", default="text-embedding-nomic-embed-text-v1.5")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument(
@@ -97,7 +106,28 @@ def main() -> None:
             temperature=args.temperature,
             max_tokens=args.max_call_tokens
         ))
-    agent = build_agent(args.agent, llm)
+
+    vlm = None
+    if args.vlm:
+        vlm = LLM(LLMConfig(
+            model=args.vlm,
+            host=args.host,
+            embed_model=args.embed_model,
+            num_ctx=args.num_ctx,
+            temperature=args.vlm_temperature,
+            max_tokens=args.vlm_max_tokens
+        ))
+
+    for name, client in (("--model", llm), ("--vlm", vlm)):
+        if client is None:
+            continue
+        try:
+            client.client.chat.completions.create(
+                model=client.cfg.model, messages=[{"role": "user", "content": "Reply with OK."}], max_tokens=5)
+        except Exception as e:
+            sys.exit(f"{name} {client.cfg.model} is not usable: {e}")
+
+    agent = build_agent(args.agent, llm, vlm)
 
     challenges = discover(args.challenges, args.only)
     if saved is not None:
@@ -110,6 +140,8 @@ def main() -> None:
         config: dict[str, Any] = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
         if llm:
             config["model_info"] = llm.describe()
+        if vlm:
+            config["vlm_info"] = vlm.describe()
         (out_root / "config.json").write_text(json.dumps(config, indent=2))
         print(f"new run: {out_root}")
 

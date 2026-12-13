@@ -7,7 +7,7 @@ import shlex
 from harness.env import BudgetExceeded, Environment
 from harness.sandbox import ExecResult
 
-from .base import Agent
+from agents.base import Agent
 
 SWEEPS = [
     "grep -raohP {rx} /work",

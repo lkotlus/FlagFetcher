@@ -26,7 +26,7 @@ from collections import Counter
 from pathlib import PurePosixPath
 from typing import Callable
 
-from .tools import Tool, ToolContext, show_output
+from harness.tools import Tool, ToolContext, show_output
 
 MAX_READ = 50 * 1024 * 1024  # Largest allowed file transform/edit
 WORK = PurePosixPath("/work")

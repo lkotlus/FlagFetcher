@@ -13,7 +13,7 @@ from typing import Any
 
 from openai import OpenAI
 
-from .env import Environment
+from harness.env import Environment
 
 
 @dataclass
@@ -74,6 +74,8 @@ class LLM:
             env.tracer.log("warning", msg=f"prompt ({tin} tok) is near the loaded context ({self.cfg.num_ctx}); server may truncate")
         if choice.finish_reason == "length":
             env.tracer.log("warning", msg="generation hit max_tokens / context limit mid-response")
+
+        choice.message._ff_finish = choice.finish_reason
         return choice.message
 
 
