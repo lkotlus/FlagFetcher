@@ -220,3 +220,5 @@ __marimo__/
 results/
 challenges/*
 !challenges/test-challenge/
+
+*.out
